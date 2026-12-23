@@ -1,7 +1,7 @@
 from flask import Flask,request,jsonify
 import requests,os
 app=Flask(__name__)
-CLE=os.environ.get("GROQ_API_KEY") or input("Colle ta cle Groq : ")
+CLE=os.environ.get("GROQ_API_KEY")
 HTML=r"""
 <!DOCTYPE html><html lang="fr"><head>
 <meta name="viewport" content="width=device-width,initial-scale=1">
