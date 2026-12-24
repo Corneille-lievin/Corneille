@@ -1,7 +1,9 @@
 from flask import Flask,request,jsonify
 import requests,os
 app=Flask(__name__)
-CLE=os.environ.get("GROQ_API_KEY")
+CLE=os.environ.get("GROQ_API_KEY","")
+if not CLE and __name__=="__main__":
+ CLE=input("Colle ta cle Groq : ")
 HTML=r"""
 <!DOCTYPE html><html lang="fr"><head>
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -386,7 +388,7 @@ rec=new R();rec.lang="fr-FR";rec.interimResults=true;$("vSt").textContent="Je t'
 rec.onresult=async e=>{let txt="";for(let r of e.results)txt+=r[0].transcript;$("vTx").textContent=txt;
 if(e.results[e.results.length-1].isFinal&&txt.trim()){rec.stop();$("vSt").textContent="Corneille réfléchit...";
 try{let reply=await send(txt.trim());$("vTx").textContent=reply;$("vSt").textContent="Corneille parle...";let u=new SpeechSynthesisUtterance(reply);u.lang="fr-FR";u.onend=listen;speechSynthesis.speak(u)}catch(x){$("vSt").textContent="Erreur, réessaie";setTimeout(listen,1200)}}};
-rec.onerror=()=>{if(vOpen)setTimeout(listen,800)};
+rec.onerror=e=>{$("vSt").textContent="Erreur micro : "+e.error};
 try{rec.start()}catch(x){}}
 $("voiceBtn").onclick=async()=>{vOpen=true;$("voice").classList.add("open");$("vTx").textContent="Parle, l'anneau va bouger avec ta voix";
 try{stream=await navigator.mediaDevices.getUserMedia({audio:true});let ctx=new AudioContext();analyser=ctx.createAnalyser();analyser.fftSize=256;ctx.createMediaStreamSource(stream).connect(analyser)}catch(x){}
@@ -425,8 +427,9 @@ def chat():
  sys={"role":"system","content":"Tu es Corneille, assistant personnel. "+role+" Utilise le markdown quand c est utile : titres, gras, listes, tableaux, blocs de code."+langue+couleur+fautes+" En mode vocal, reponds court."}
  try:
   r=requests.post("https://api.groq.com/openai/v1/chat/completions",headers={"Content-Type":"application/json","Authorization":"Bearer "+CLE},json={"model":model,"messages":[sys]+m},timeout=60)
-  d=r.json()
-  reply=d["choices"][0]["message"]["content"] if "choices" in d else "Erreur Groq : "+d.get("error",{}).get("message","")
- except Exception as e: reply="Erreur : "+str(e)
+  d=r.json();reply=d["choices"][0]["message"]["content"] if "choices" in d else "Erreur Groq : "+d.get("error",{}).get("message","")
+ except Exception as e:
+  reply="Erreur : "+str(e)
  return jsonify({"reply":reply})
-app.run(host="0.0.0.0",port=int(os.environ.get("PORT",5000)))
+if __name__=="__main__":
+ app.run(host="0.0.0.0",port=int(os.environ.get("PORT",5000)))
