@@ -7,7 +7,7 @@ if not CLE and __name__=="__main__":
 HTML=r"""
 <!DOCTYPE html><html lang="fr"><head>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Corneille</title>
+<title>Corneille</title><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#111111"><link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Poppins:wght@400;500;600&family=Montserrat:wght@400;500;600&family=Open+Sans:wght@400;600&family=Lato:wght@400;700&family=Nunito:wght@400;600;700&family=Quicksand:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,600&family=Merriweather:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
@@ -396,6 +396,7 @@ anim();listen()};
 $("closeV").onclick=()=>{vOpen=false;$("voice").classList.remove("open");speechSynthesis.cancel();if(rec)try{rec.stop()}catch(x){}if(stream)stream.getTracks().forEach(t=>t.stop());analyser=null};
 $("orb").onclick=()=>{speechSynthesis.cancel();listen()};
 if(chats.length){curId=chats[0].id;render()}else newChat();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js");
 </script></body></html>
 """
 @app.route("/")
@@ -431,5 +432,30 @@ def chat():
  except Exception as e:
   reply="Erreur : "+str(e)
  return jsonify({"reply":reply})
-if __name__=="__main__":
+@app.route("/manifest.json")
+def manifest():
+    return jsonify(name="Corneille",short_name="Corneille",start_url="/",display="standalone",background_color="#111111",theme_color="#111111",icons=[{"src":"/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},{"src":"/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}])
+
+@app.route("/sw.js")
+def sw():
+    return app.response_class("self.addEventListener('fetch',e=>{e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)))})",mimetype="application/javascript")
+
+@app.route("/icon-<int:n>.png")
+def icon(n):
+    import zlib,struct,math
+    if n not in (192,512):
+        n=192
+    raw=b""
+    for y in range(n):
+        row=bytearray()
+        for x in range(n):
+            d=math.hypot(x-n/2,y-n/2)
+            c=(0,140,255) if n*.30<d<n*.40 and not (x>n*.62 and abs(y-n/2)<n*.09) else (17,17,17)
+            row+=bytes(c)
+        raw+=b"\x00"+bytes(row)
+    def chunk(t,data):
+        return struct.pack(">I",len(data))+t+data+struct.pack(">I",zlib.crc32(t+data)&0xffffffff)
+    png=b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",n,n,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(raw))+chunk(b"IEND",b"")
+    return app.response_class(png,mimetype="image/png")
+    if __name__=="__main__":
  app.run(host="0.0.0.0",port=int(os.environ.get("PORT",5000)))
