@@ -457,5 +457,5 @@ def icon(n):
         return struct.pack(">I",len(data))+t+data+struct.pack(">I",zlib.crc32(t+data)&0xffffffff)
     png=b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",n,n,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(raw))+chunk(b"IEND",b"")
     return app.response_class(png,mimetype="image/png")
-    if __name__=="__main__":
- app.run(host="0.0.0.0",port=int(os.environ.get("PORT",5000)))
+if __name__=="__main__":
+    app.run(host="0.0.0.0",port=int(os.environ.get("PORT",5000)))
