@@ -404,7 +404,7 @@ $("micBtn").onclick=async()=>{
  let s=await navigator.mediaDevices.getUserMedia({audio:true});
  mr=new MediaRecorder(s);chunks=[];
  mr.ondataavailable=e=>chunks.push(e.data);
- mr.onstop=async()=>{s.getTracks().forEach(t=>t.stop());let txt=await transcrire(new Blob(chunks,{type:"audio/webm"}));let inp=document.querySelector("textarea,input[type=text]");if(inp&&txt){inp.value=txt;inp.focus()}};
+ mr.onstop=async()=>{s.getTracks().forEach(t=>t.stop());let txt=await transcrire(new Blob(chunks,{type:"audio/webm"}));let inp=document.querySelector("textarea,input");if(inp&&txt){inp.value=txt;inp.focus()}};
  mr.start();alert("Je t'écoute... appuie encore sur le micro pour arrêter");
 };
 </script></body></html>
