@@ -398,7 +398,7 @@ $("orb").onclick=()=>{speechSynthesis.cancel();listen()};
 if(chats.length){curId=chats[0].id;render()}else newChat();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js");
 let mr=null,chunks=[];
-async function transcrire(blob){let fd=new FormData();fd.append("audio",blob,"a.webm");let r=await fetch("/api/transcribe",{method:"POST",body:fd});let j=await r.json();return j.text||""}
+async function transcrire(blob){let fd=new FormData();fd.append("audio",blob,"a.webm");let r=await fetch("/api/transcribe",{method:"POST",body:fd});let j=await r.json();alert(JSON.stringify(j));return j.text||""}
 $("micBtn").onclick=async()=>{
  if(mr&&mr.state=="recording"){mr.stop();return}
  let s=await navigator.mediaDevices.getUserMedia({audio:true});
