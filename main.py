@@ -397,6 +397,16 @@ $("closeV").onclick=()=>{vOpen=false;$("voice").classList.remove("open");speechS
 $("orb").onclick=()=>{speechSynthesis.cancel();listen()};
 if(chats.length){curId=chats[0].id;render()}else newChat();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js");
+let mr=null,chunks=[];
+async function transcrire(blob){let fd=new FormData();fd.append("audio",blob,"a.webm");let r=await fetch("/api/transcribe",{method:"POST",body:fd});let j=await r.json();return j.text||""}
+$("micBtn").onclick=async()=>{
+ if(mr&&mr.state=="recording"){mr.stop();return}
+ let s=await navigator.mediaDevices.getUserMedia({audio:true});
+ mr=new MediaRecorder(s);chunks=[];
+ mr.ondataavailable=e=>chunks.push(e.data);
+ mr.onstop=async()=>{s.getTracks().forEach(t=>t.stop());let txt=await transcrire(new Blob(chunks,{type:"audio/webm"}));let inp=document.querySelector("textarea,input[type=text]");if(inp&&txt){inp.value=txt;inp.focus()}};
+ mr.start();alert("Je t'écoute... appuie encore sur le micro pour arrêter");
+};
 </script></body></html>
 """
 @app.route("/")
@@ -457,5 +467,11 @@ def icon(n):
         return struct.pack(">I",len(data))+t+data+struct.pack(">I",zlib.crc32(t+data)&0xffffffff)
     png=b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",n,n,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(raw))+chunk(b"IEND",b"")
     return app.response_class(png,mimetype="image/png")
-if __name__=="__main__":
+@app.route("/api/transcribe",methods=["POST"])
+def transcribe():
+ f=request.files.get("audio")
+ if not f: return {"text":""}
+ r=requests.post("https://api.groq.com/openai/v1/audio/transcriptions",headers={"Authorization":"Bearer "+CLE},files={"file":("audio.webm",f.read(),"audio/webm")},data={"model":"whisper-large-v3-turbo","language":"fr"},timeout=60)
+ return {"text":r.json().get("text","")}
+ if __name__=="__main__":
     app.run(host="0.0.0.0",port=int(os.environ.get("PORT",5000)))
